@@ -5135,13 +5135,27 @@ class TTNDatabase {
     StorageService.saveCustomTimetableEvents(clean, _customEvents[clean]!);
   }
 
+  static String _buildSlotAltKey(Map<String, dynamic> slot) {
+    final day = slot['day'] ?? '';
+    final session = slot['session'] ?? '';
+    final title = (slot['rawTitle'] ?? slot['name'] ?? '').toString().trim();
+    return '${day}_${session}_$title';
+  }
+
   /// Cập nhật thông tin môn học / sự kiện thời khóa biểu (Update)
   static void updateCustomTimetableEvent(String msv, String eventKey, Map<String, dynamic> updated) {
     final clean = msv.trim();
     if (_customEvents.containsKey(clean)) {
-      final idx = _customEvents[clean]!.indexWhere((e) => (e['id'] ?? e['khid'] ?? '') == eventKey);
+      final idx = _customEvents[clean]!.indexWhere((e) =>
+          (e['id'] ?? e['khid'] ?? '') == eventKey ||
+          _buildSlotAltKey(e) == eventKey);
       if (idx != -1) {
-        _customEvents[clean]![idx] = Map<String, dynamic>.from(updated);
+        final existingId = _customEvents[clean]![idx]['id'];
+        final merged = Map<String, dynamic>.from(updated);
+        if (existingId != null && !merged.containsKey('id')) {
+          merged['id'] = existingId;
+        }
+        _customEvents[clean]![idx] = merged;
         StorageService.saveCustomTimetableEvents(clean, _customEvents[clean]!);
         return;
       }
@@ -5154,7 +5168,9 @@ class TTNDatabase {
   static void deleteCustomTimetableEvent(String msv, String eventKey) {
     final clean = msv.trim();
     if (_customEvents.containsKey(clean)) {
-      _customEvents[clean]!.removeWhere((e) => (e['id'] ?? e['khid'] ?? '') == eventKey);
+      _customEvents[clean]!.removeWhere((e) =>
+          (e['id'] ?? e['khid'] ?? '') == eventKey ||
+          _buildSlotAltKey(e) == eventKey);
       StorageService.saveCustomTimetableEvents(clean, _customEvents[clean]!);
     }
     _deletedSlotKeys.putIfAbsent(clean, () => {}).add(eventKey);
@@ -7971,8 +7987,9 @@ class TTNDatabase {
         if (weekNumber != null && activeWeeks != null && activeWeeks.isNotEmpty && !activeWeeks.contains(weekNumber)) {
           continue;
         }
-        final key = evt['id'] ?? evt['khid'] ?? '${evt['day']}_${evt['session']}_${evt['rawTitle']}';
-        if (cleanDeleted.contains(key)) continue;
+        final key = evt['id'] ?? evt['khid'] ?? _buildSlotAltKey(evt);
+        final altKey = _buildSlotAltKey(evt);
+        if (cleanDeleted.contains(key) || cleanDeleted.contains(altKey)) continue;
 
         final day = evt['day'] as int? ?? 2;
         final dateStr = evt['date'] as String? ?? dayToDate(day);

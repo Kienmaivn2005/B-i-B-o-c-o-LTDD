@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # UniPlan AI - Hệ Thống Lập Kế Hoạch Đăng Ký Tín Chỉ Thông Minh (Flutter)
 
 Ứng dụng Flutter đa nền tảng (**Web**, **Windows Desktop**, **Android**, **iOS**) hỗ trợ sinh viên lập kế hoạch đăng ký tín chỉ thông minh, tối ưu thời khóa biểu, phát hiện xung đột và dự toán học phí tự động.
@@ -116,3 +117,6 @@ flutter test
 ```
 \#   B - i - B - o - c - o - L T D D  
  
+=======
+# B-i-B-o-c-o-LTDD
+>>>>>>> 1b7522b62e2b4fc9942244ab92b09782728b1ce7

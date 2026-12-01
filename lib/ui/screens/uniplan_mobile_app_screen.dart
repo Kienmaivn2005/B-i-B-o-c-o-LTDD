@@ -5788,7 +5788,6 @@ class _UniPlanMobileAppScreenState extends State<UniPlanMobileAppScreen> {
                         if (title.isEmpty) return;
                         final eventKey = '${day}_${session}_${lesson.rawTitle ?? lesson.courseName}';
                         final updated = {
-                          'khid': eventKey,
                           'name': '$title ($periodLength)',
                           'rawTitle': title,
                           'day': selectedDay,
@@ -5796,11 +5795,12 @@ class _UniPlanMobileAppScreenState extends State<UniPlanMobileAppScreen> {
                           'period': '$startPeriod-${startPeriod + periodLength - 1}',
                           'room': roomCtrl.text.trim(),
                           'lecturer': lecturerCtrl.text.trim(),
-                          'activeWeeks': List.generate(16, (i) => i + 1),
                         };
                         TTNDatabase.updateCustomTimetableEvent(_activeStudentId, eventKey, updated);
                         Navigator.pop(sheetCtx);
-                        setState(() {});
+                        setState(() {
+                          _timetableSelectedDay = selectedDay;
+                        });
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text('✓ Đã cập nhật môn học "$title"!')),
                         );

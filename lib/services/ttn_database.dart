@@ -5150,18 +5150,38 @@ class TTNDatabase {
           (e['id'] ?? e['khid'] ?? '') == eventKey ||
           _buildSlotAltKey(e) == eventKey);
       if (idx != -1) {
-        final existingId = _customEvents[clean]![idx]['id'];
-        final merged = Map<String, dynamic>.from(updated);
-        if (existingId != null && !merged.containsKey('id')) {
-          merged['id'] = existingId;
+        final existing = _customEvents[clean]![idx];
+        final merged = <String, dynamic>{
+          ...existing,
+          ...updated,
+        };
+        if (updated['activeWeeks'] == null && existing['activeWeeks'] != null) {
+          merged['activeWeeks'] = existing['activeWeeks'];
         }
+        merged['activeWeeks'] ??= List.generate(25, (i) => i + 1);
         _customEvents[clean]![idx] = merged;
         StorageService.saveCustomTimetableEvents(clean, _customEvents[clean]!);
         return;
       }
     }
-    _modifiedSlots.putIfAbsent(clean, () => {})[eventKey] = Map<String, dynamic>.from(updated);
-    StorageService.saveModifiedSlots(clean, _modifiedSlots[clean]!);
+    final modifiedMap = _modifiedSlots.putIfAbsent(clean, () => {});
+    String targetKey = eventKey;
+    if (!modifiedMap.containsKey(eventKey)) {
+      for (final entry in modifiedMap.entries) {
+        if (_buildSlotAltKey(entry.value) == eventKey) {
+          targetKey = entry.key;
+          break;
+        }
+      }
+    }
+    final existingMod = modifiedMap[targetKey];
+    final mergedMod = <String, dynamic>{
+      if (existingMod != null) ...existingMod,
+      ...updated,
+    };
+    mergedMod['activeWeeks'] ??= List.generate(25, (i) => i + 1);
+    modifiedMap[targetKey] = mergedMod;
+    StorageService.saveModifiedSlots(clean, modifiedMap);
   }
 
   /// Xóa môn học / sự kiện khỏi thời khóa biểu (Delete)

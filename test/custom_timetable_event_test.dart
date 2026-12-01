@@ -94,5 +94,47 @@ void main() {
       rows = TTNDatabase.getStudentTimetableRows(testMsv, null, null, 16);
       expect(rows.any((r) => r['rawTitle'] == 'Sự kiện tạm'), isFalse);
     });
+
+    test('updateCustomTimetableEvent preserves week 18 visibility and moves to updated day/session', () {
+      final evt = {
+        'id': 'custom_w18_edit',
+        'khid': 'custom_w18_edit',
+        'name': 'Ôn tập CSDL (2)',
+        'rawTitle': 'Ôn tập CSDL',
+        'day': 3,
+        'session': 'Sáng',
+        'period': '1-2',
+        'room': '6.11',
+        'lecturer': 'ThS. A',
+        'activeWeeks': [18],
+        'isCustom': true,
+      };
+      TTNDatabase.addCustomTimetableEvent(testMsv, evt);
+
+      // Sửa bằng altKey giống _showEditLessonDialog (chuyển sang Thứ 5 Chiều, phòng 7.3.18)
+      TTNDatabase.updateCustomTimetableEvent(testMsv, '3_Sáng_Ôn tập CSDL', {
+        'name': 'Ôn tập CSDL Nâng cao (3)',
+        'rawTitle': 'Ôn tập CSDL Nâng cao',
+        'day': 5,
+        'session': 'Chiều',
+        'period': '7-9',
+        'room': '7.3.18',
+        'lecturer': 'ThS. B',
+      });
+
+      final rowsW18 = TTNDatabase.getStudentTimetableRows(testMsv, null, null, 18);
+      final edited = rowsW18.where((r) => r['rawTitle'] == 'Ôn tập CSDL Nâng cao').toList();
+      expect(edited.length, 1);
+      expect(edited.first['day'], 5);
+      expect(edited.first['session'], 'Chiều');
+      expect(edited.first['period'], '7-9');
+      expect(edited.first['room'], '7.3.18');
+      expect(rowsW18.any((r) => r['rawTitle'] == 'Ôn tập CSDL'), isFalse);
+
+      // Xóa bằng altKey mới
+      TTNDatabase.deleteCustomTimetableEvent(testMsv, '5_Chiều_Ôn tập CSDL Nâng cao');
+      final rowsAfterDelete = TTNDatabase.getStudentTimetableRows(testMsv, null, null, 18);
+      expect(rowsAfterDelete.any((r) => r['rawTitle'] == 'Ôn tập CSDL Nâng cao'), isFalse);
+    });
   });
 }
